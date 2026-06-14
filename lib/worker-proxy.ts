@@ -61,9 +61,39 @@ function joinWorkerPath(base: string, pathname: string): string {
   return url.toString();
 }
 
+// When ANYVOICE_WORKER_URL points at the gateway's clean REST facade
+// (…/v1/apps/anyvoice) instead of the raw worker, translate the worker-internal
+// /api/* paths the app code uses to the facade's surface. Mirrors the
+// translation in scripts/smoke-production-boundary.mjs (keep them in sync).
+const GATEWAY_ANYVOICE_BASE_PATH = "/v1/apps/anyvoice";
+
+function isGatewayAnyVoiceBase(base: string): boolean {
+  try {
+    return new URL(base).pathname.replace(/\/+$/, "") === GATEWAY_ANYVOICE_BASE_PATH;
+  } catch {
+    return false;
+  }
+}
+
+function gatewayFacadePath(pathname: string): string {
+  const normalized = pathname.replace(/\/+$/, "");
+  if (normalized === "/api/voice-profile/profiles") return "/profiles";
+  if (normalized === "/api/voice-profile/enroll/youtube") return "/enroll/youtube";
+  if (normalized === "/api/local-worker/clone/stream" || normalized === "/api/clone/stream") {
+    return "/clone/stream";
+  }
+  const audio = normalized.match(/^\/api\/runs\/([^/]+)\/audio$/);
+  if (audio) return `/runs/${audio[1]}/audio`;
+  return pathname;
+}
+
+function joinWorkerApiPath(base: string, pathname: string): string {
+  return joinWorkerPath(base, isGatewayAnyVoiceBase(base) ? gatewayFacadePath(pathname) : pathname);
+}
+
 export function workerApiUrl(pathname: string, env: WorkerEnv = process.env): string {
   const base = workerBaseUrl(env);
-  return base ? joinWorkerPath(base, pathname) : "";
+  return base ? joinWorkerApiPath(base, pathname) : "";
 }
 
 export function isWorkerProxyConfigured(env: WorkerEnv = process.env): boolean {
@@ -107,12 +137,12 @@ export function workerCloneStreamUrl(env: WorkerEnv = process.env): string {
   }
 
   const base = workerBaseUrl(env);
-  return base ? joinWorkerPath(base, "/api/local-worker/clone/stream") : "";
+  return base ? joinWorkerApiPath(base, "/api/local-worker/clone/stream") : "";
 }
 
 export function workerAudioUrl(jobId: string, env: WorkerEnv = process.env): string {
   const base = workerBaseUrl(env);
-  return base ? joinWorkerPath(base, `/api/runs/${encodeURIComponent(jobId)}/audio`) : "";
+  return base ? joinWorkerApiPath(base, `/api/runs/${encodeURIComponent(jobId)}/audio`) : "";
 }
 
 export function workerAuthHeaders(env: WorkerEnv = process.env): HeadersInit {

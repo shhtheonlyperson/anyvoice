@@ -17,9 +17,11 @@
     "test:integration": "vitest run api-",
     "test:e2e": "playwright test",
     "test:e2e:fast": "playwright test --grep @smoke",
-    "coverage": "vitest run --coverage --coverage.all --coverage.include=lib/** --coverage.include=app/** --coverage.include=components/**"
+    "coverage": "vitest run --coverage --coverage.all --coverage.include=lib/** --coverage.include=app/** --coverage.include=components/**",
+    "smoke:production": "node scripts/smoke-production-boundary.mjs"
   },
   "dependencies": {
+    "@auth/core": "^0.41.2",
     "fflate": "^0.8.3",
     "lucide-react": "^0.555.0",
     "nanoid": "^5.1.11",
