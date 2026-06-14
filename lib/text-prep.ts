@@ -1,3 +1,5 @@
+import zhScriptMarkers from "@/data/zh-script-markers.json";
+
 export type VoiceTextScriptPolicy = "preserve_zh_hant";
 export type DetectedChineseScript = "zh_hant" | "zh_hans" | "mixed_zh" | "zh_unknown" | "non_zh";
 export type VoiceProfileCoverageFeature =
@@ -83,79 +85,10 @@ export interface PreparedVoiceText {
   pronunciationOverrides: AppliedPronunciationOverride[];
 }
 
-const CHINESE_SCRIPT_MARKER_PAIRS = [
-  ["體", "体"],
-  ["灣", "湾"],
-  ["國", "国"],
-  ["語", "语"],
-  ["聲", "声"],
-  ["錄", "录"],
-  ["製", "制"],
-  ["發", "发"],
-  ["個", "个"],
-  ["這", "这"],
-  ["裡", "里"],
-  ["麼", "么"],
-  ["為", "为"],
-  ["與", "与"],
-  ["對", "对"],
-  ["講", "讲"],
-  ["說", "说"],
-  ["話", "话"],
-  ["請", "请"],
-  ["測", "测"],
-  ["試", "试"],
-  ["變", "变"],
-  ["讓", "让"],
-  ["還", "还"],
-  ["們", "们"],
-  ["時", "时"],
-  ["間", "间"],
-  ["問", "问"],
-  ["寫", "写"],
-  ["應", "应"],
-  ["實", "实"],
-  ["驗", "验"],
-  ["簡", "简"],
-  ["樣", "样"],
-  ["長", "长"],
-  ["樂", "乐"],
-  ["讀", "读"],
-  ["錯", "错"],
-  ["聽", "听"],
-  ["覺", "觉"],
-  ["後", "后"],
-  ["會", "会"],
-  ["標", "标"],
-  ["準", "准"],
-  ["穩", "稳"],
-  ["銀", "银"],
-  ["慶", "庆"],
-  ["數", "数"],
-  ["網", "网"],
-  ["頁", "页"],
-  ["電", "电"],
-  ["腦", "脑"],
-  ["開", "开"],
-  ["關", "关"],
-  ["雲", "云"],
-  ["廣", "广"],
-  ["環", "环"],
-  ["麥", "麦"],
-  ["遠", "远"],
-  ["傳", "传"],
-  ["鳥", "鸟"],
-  ["顯", "显"],
-  ["來", "来"],
-  ["將", "将"],
-  ["過", "过"],
-  ["從", "从"],
-  ["練", "练"],
-  ["習", "习"],
-  ["質", "质"],
-  ["選", "选"],
-  ["擇", "择"],
-] as const;
+// Traditional<->Simplified marker pairs come from the shared data-spec
+// (data/zh-script-markers.json) so the TS, Python script, and ComfyUI pack
+// copies cannot drift. [traditional, simplified] each.
+const CHINESE_SCRIPT_MARKER_PAIRS = zhScriptMarkers.pairs as unknown as ReadonlyArray<readonly [string, string]>;
 
 const MAX_PRONUNCIATION_OVERRIDES = 20;
 const MAX_PRONUNCIATION_TERM_CHARS = 32;
