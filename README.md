@@ -1,10 +1,26 @@
-# AnyVoice
+# comfyui-anyvoice
 
-AnyVoice is a consent-gated voice cloning web app. Users record or upload a voice reference, enter target text, and the app sends the request to a local/GPU VoxCPM2 worker.
+Primary entry point for AnyVoice is the ComfyUI node pack in
+[`comfyui-anyvoice/`](comfyui-anyvoice/README.md). It handles YouTube import,
+audio upload, mic recording, voice-profile enrollment, and VoxCPM2 clone
+generation in one graph.
 
-The Vercel deployment hosts the product UI and API contract. Real VoxCPM2 inference should run on a machine with the model installed; production can forward synthesis requests to a token-protected Mac Studio worker.
+The Next.js app remains the companion UI/API contract. It shares the same
+`.anyvoice/runs` and `.anyvoice/voices` artifacts with ComfyUI, so profiles and
+renders work across both surfaces.
 
-## Local Run
+## Start Here (ComfyUI)
+
+```bash
+ln -s /Users/shh/proj/anyvoice/comfyui-anyvoice \
+      <ComfyUI>/custom_nodes/comfyui-anyvoice
+
+<comfyui-python> -m pip install -r /Users/shh/proj/anyvoice/comfyui-anyvoice/requirements.txt
+```
+
+Restart ComfyUI and load the bundled `AnyVoice Voice Clone` template.
+
+## Web App (Companion)
 
 ```bash
 npm install
@@ -79,7 +95,7 @@ regression report.
 
 ## ComfyUI Workflow
 
-The YouTube-link → voice-clone journey is also available as a ComfyUI graph:
+The YouTube-link → voice-clone journey is the primary ComfyUI graph:
 the custom node pack in [`comfyui-anyvoice/`](comfyui-anyvoice/README.md)
 (YouTube import → clip preview → profile enroll → VoxCPM2 clone) writes the
 same `.anyvoice/runs` + `.anyvoice/voices` artifacts as the web app, so voices
