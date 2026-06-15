@@ -18,6 +18,9 @@ export const proxy = auth((req) => {
   const workerApiRequest =
     req.nextUrl.pathname.startsWith("/api/local-worker/") ||
     req.nextUrl.pathname === "/api/voice-profile/profiles" ||
+    // Profile rename/delete reach the worker via the gateway facade's
+    // PATCH/DELETE /v1/apps/anyvoice/profiles/{id} → /api/voice-profile/profiles/{id}.
+    /^\/api\/voice-profile\/profiles\/[^/]+$/.test(req.nextUrl.pathname) ||
     req.nextUrl.pathname === "/api/voice-profile/enroll/youtube";
   if (isWorkerMode() && workerApiRequest && req.headers.get("authorization")) {
     const authFailure = workerAuthFailure(req);
