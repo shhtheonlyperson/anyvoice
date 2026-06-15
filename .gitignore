@@ -21,3 +21,7 @@ playwright-report/
 
 # unzipped design handoff reference (source kept as handoff.zip)
 .handoff/
+
+# Tailscale Serve TLS material (never commit private keys)
+*.ts.net.crt
+*.ts.net.key

@@ -2,6 +2,7 @@
    routes ad hoc — they go through here. */
 
 import type { VoiceProfileCoverageFeature } from "@/lib/text-prep";
+import { anyvoiceFetch } from "@/lib/anyvoice-gateway";
 
 export interface ProfileListItem {
   id: string;
@@ -52,7 +53,7 @@ export interface RunItem {
 
 /** GET /api/voice-profile/profiles */
 export async function fetchProfiles(): Promise<ProfileListItem[]> {
-  const res = await fetch("/api/voice-profile/profiles", { cache: "no-store" });
+  const res = await anyvoiceFetch("/api/voice-profile/profiles", { cache: "no-store" });
   if (!res.ok) return [];
   const payload = (await res.json()) as { profiles?: ProfileListItem[] };
   return payload.profiles ?? [];
@@ -76,7 +77,7 @@ export async function fetchRuns(limit = 12): Promise<RunItem[]> {
 
 /** POST /api/voice-profile/profiles — create an empty named profile. */
 export async function createProfile(displayName: string): Promise<{ id: string } | null> {
-  const res = await fetch("/api/voice-profile/profiles", {
+  const res = await anyvoiceFetch("/api/voice-profile/profiles", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ displayName }),
@@ -88,7 +89,7 @@ export async function createProfile(displayName: string): Promise<{ id: string }
 
 /** PATCH /api/voice-profile/profiles/[id] — rename a profile. */
 export async function renameProfile(id: string, displayName: string): Promise<boolean> {
-  const res = await fetch(`/api/voice-profile/profiles/${encodeURIComponent(id)}`, {
+  const res = await anyvoiceFetch(`/api/voice-profile/profiles/${encodeURIComponent(id)}`, {
     method: "PATCH",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ displayName }),
@@ -98,7 +99,7 @@ export async function renameProfile(id: string, displayName: string): Promise<bo
 
 /** DELETE /api/voice-profile/profiles/[id]. */
 export async function deleteProfile(id: string): Promise<boolean> {
-  const res = await fetch(`/api/voice-profile/profiles/${encodeURIComponent(id)}`, { method: "DELETE" });
+  const res = await anyvoiceFetch(`/api/voice-profile/profiles/${encodeURIComponent(id)}`, { method: "DELETE" });
   return res.ok;
 }
 
@@ -117,7 +118,7 @@ export async function enrollFromYoutube(args: {
   url: string;
   profileId: string;
 }): Promise<EnrollResult> {
-  const res = await fetch("/api/voice-profile/enroll/youtube", {
+  const res = await anyvoiceFetch("/api/voice-profile/enroll/youtube", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ url: args.url, profileId: args.profileId, consent: "yes" }),
@@ -448,7 +449,7 @@ export async function generateFromProfile(
   form.set("allowDraftVoiceProfile", "yes");
   if (args.pronunciationOverrides?.trim()) form.set("pronunciationOverrides", args.pronunciationOverrides);
 
-  const res = await fetch("/api/clone/stream", { method: "POST", body: form });
+  const res = await anyvoiceFetch("/api/clone/stream", { method: "POST", body: form });
   const contentType = res.headers.get("content-type") || "";
 
   if (contentType.includes("application/x-ndjson") && res.body) {

@@ -8,6 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
+    "comfyui:test": "cd comfyui-anyvoice && python3 -m pytest tests/ -q",
     "voice:clone:audit": "python3 scripts/audit_voice_clone_goal.py --brief",
     "voice:clone:audit:json": "python3 scripts/audit_voice_clone_goal.py --json",
     "voice:clone:review": "python3 scripts/serve_voice_review.py --open",
@@ -16,9 +17,11 @@
     "test:integration": "vitest run api-",
     "test:e2e": "playwright test",
     "test:e2e:fast": "playwright test --grep @smoke",
-    "coverage": "vitest run --coverage --coverage.all --coverage.include=lib/** --coverage.include=app/** --coverage.include=components/**"
+    "coverage": "vitest run --coverage --coverage.all --coverage.include=lib/** --coverage.include=app/** --coverage.include=components/**",
+    "smoke:production": "node scripts/smoke-production-boundary.mjs"
   },
   "dependencies": {
+    "@auth/core": "^0.41.2",
     "fflate": "^0.8.3",
     "lucide-react": "^0.555.0",
     "nanoid": "^5.1.11",
