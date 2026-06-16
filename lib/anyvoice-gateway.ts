@@ -82,3 +82,30 @@ export async function anyvoiceFetch(internalPath: string, init: RequestInit = {}
   if (res.status !== 401) return res;
   return call(await gatewayToken(true)); // token may have rotated — refresh once
 }
+
+/**
+ * Resolve a playable/downloadable URL for an `/api/runs/{id}/audio` path. In
+ * gateway-direct mode an `<audio src>` / download link can't carry a bearer, so
+ * we fetch the bytes (bearer + 401-refresh) and hand back a `blob:` object URL;
+ * otherwise the Vercel path is returned unchanged. The caller owns revoking any
+ * `blob:` URL it stops using (see useAudioSrc / downloadAudio).
+ */
+export async function audioObjectUrl(internalPath: string): Promise<string> {
+  if (!isGatewayDirect()) return internalPath;
+  const res = await anyvoiceFetch(internalPath);
+  if (!res.ok) throw new Error(`audio fetch failed (${res.status})`);
+  return URL.createObjectURL(await res.blob());
+}
+
+/** Trigger a browser download of an audio path (bearer-fetched in gateway-direct mode). */
+export async function downloadAudio(internalPath: string, filename: string): Promise<void> {
+  const url = await audioObjectUrl(internalPath);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.rel = "noopener";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  if (url.startsWith("blob:")) setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
