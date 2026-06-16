@@ -8,6 +8,8 @@ import {
   suggestPronunciationOverrides,
   type PronunciationOverride,
 } from "@/lib/text-prep";
+import { isGatewayDirect, downloadAudio } from "@/lib/anyvoice-gateway";
+import { useAudioSrc } from "./lib/use-audio-src";
 import { useLang, useT, type VoiceView } from "./i18n";
 import { VoiceMark } from "./VoiceMark";
 import { MiniWaveform, StaticWaveform } from "./waveforms";
@@ -166,6 +168,8 @@ function ResultPlayer({ gen, onRegenerate, onDownload, onShare }: {
   const [pos, setPos] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [dur, setDur] = useState(gen.duration);
+  // Browser-direct mode: <audio src> can't carry a bearer, so play a blob: URL.
+  const playSrc = useAudioSrc(gen.audioUrl);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- reset playback when a new result loads
@@ -196,7 +200,7 @@ function ResultPlayer({ gen, onRegenerate, onDownload, onShare }: {
       {gen.audioUrl && (
         <audio
           ref={audioRef}
-          src={gen.audioUrl}
+          src={playSrc}
           preload="metadata"
           onLoadedMetadata={(e) => {
             const d = (e.target as HTMLAudioElement).duration;
@@ -251,7 +255,19 @@ function ResultPlayer({ gen, onRegenerate, onDownload, onShare }: {
           <a
             className="dark-link-btn"
             href={gen.audioUrl ? `${gen.audioUrl}?format=wav` : undefined}
-            onClick={onDownload}
+            onClick={async (e) => {
+              // Browser-direct: fetch the WAV with a bearer and download the blob;
+              // the plain href can't carry auth once the facade is tailnet-only.
+              if (isGatewayDirect() && gen.audioUrl) {
+                e.preventDefault();
+                try {
+                  await downloadAudio(`${gen.audioUrl}?format=wav`, `${gen.voiceName || "voice"}.wav`);
+                } catch {
+                  /* surfaced by the player's own error handling */
+                }
+              }
+              onDownload();
+            }}
             aria-disabled={!gen.audioUrl}
           >
             <IcDownload size={14} />

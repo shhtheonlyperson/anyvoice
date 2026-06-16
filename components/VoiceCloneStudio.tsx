@@ -10,6 +10,8 @@ import {
   suggestPronunciationOverrides,
   type PronunciationOverride,
 } from "@/lib/text-prep";
+import { isGatewayDirect, downloadAudio } from "@/lib/anyvoice-gateway";
+import { useAudioSrc } from "@/components/anyvoice/lib/use-audio-src";
 
 /* ---------------------------------------------------------------- types */
 
@@ -548,7 +550,22 @@ function PlayerMenu({
           </button>
         ))}
       </div>
-      <a className={btnClass} href={downloadUrl} download>
+      <a
+        className={btnClass}
+        href={downloadUrl}
+        download
+        onClick={async (e) => {
+          // Browser-direct: the WAV must be bearer-fetched and downloaded as a blob.
+          if (isGatewayDirect() && downloadUrl.includes("/api/runs/")) {
+            e.preventDefault();
+            try {
+              await downloadAudio(downloadUrl, "voice.wav");
+            } catch {
+              /* no-op: keep the menu responsive on a failed fetch */
+            }
+          }
+        }}
+      >
         {downloadLabel}
       </a>
       {onRegenerate && regenerateLabel && (
@@ -608,6 +625,8 @@ export function VoiceCloneStudio() {
   const [pronText, setPronText] = useState("");
   const [gen, setGen] = useState<GenState>("idle");
   const [audioUrl, setAudioUrl] = useState("");
+  // Browser-direct mode: <audio src> can't carry a bearer, so play a blob: URL.
+  const mainPlaySrc = useAudioSrc(audioUrl || undefined);
   const [genMessage, setGenMessage] = useState("");
   const [speed, setSpeed] = useState(1);
   const [history, setHistory] = useState<RunHistoryItem[]>([]);
@@ -1383,7 +1402,7 @@ export function VoiceCloneStudio() {
                   autoPlay
                   preload="auto"
                   controlsList="nodownload noplaybackrate"
-                  src={audioUrl}
+                  src={mainPlaySrc}
                   onPlay={(e) => {
                     e.currentTarget.playbackRate = speed;
                   }}
