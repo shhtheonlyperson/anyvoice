@@ -9,86 +9,19 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+# Re-exported so the recording-kit / verify / prepare scripts keep importing the
+# zh-script gate from build_voice_profile (now sourced from the shared spec).
+from anyvoice_zh_script import (  # noqa: F401
+    CHINESE_SCRIPT_MARKER_PAIRS,
+    detect_chinese_script,
+    strict_traditional_script_errors,
+)
+
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_RUNS_DIR = REPO_ROOT / ".anyvoice" / "runs"
 DEFAULT_VOICES_DIR = REPO_ROOT / ".anyvoice" / "voices"
 PASSING_GRADES = {"A", "B"}
-CHINESE_SCRIPT_MARKER_PAIRS = [
-    ("體", "体"),
-    ("灣", "湾"),
-    ("國", "国"),
-    ("語", "语"),
-    ("聲", "声"),
-    ("錄", "录"),
-    ("製", "制"),
-    ("發", "发"),
-    ("個", "个"),
-    ("這", "这"),
-    ("裡", "里"),
-    ("麼", "么"),
-    ("為", "为"),
-    ("與", "与"),
-    ("對", "对"),
-    ("講", "讲"),
-    ("說", "说"),
-    ("話", "话"),
-    ("請", "请"),
-    ("測", "测"),
-    ("試", "试"),
-    ("變", "变"),
-    ("讓", "让"),
-    ("還", "还"),
-    ("們", "们"),
-    ("時", "时"),
-    ("間", "间"),
-    ("問", "问"),
-    ("寫", "写"),
-    ("應", "应"),
-    ("實", "实"),
-    ("驗", "验"),
-    ("簡", "简"),
-    ("樣", "样"),
-    ("長", "长"),
-    ("樂", "乐"),
-    ("讀", "读"),
-    ("錯", "错"),
-    ("聽", "听"),
-    ("覺", "觉"),
-    ("後", "后"),
-    ("會", "会"),
-    ("標", "标"),
-    ("準", "准"),
-    ("穩", "稳"),
-    ("銀", "银"),
-    ("慶", "庆"),
-    ("數", "数"),
-    ("網", "网"),
-    ("頁", "页"),
-    ("電", "电"),
-    ("腦", "脑"),
-    ("開", "开"),
-    ("關", "关"),
-    ("雲", "云"),
-    ("廣", "广"),
-    ("環", "环"),
-    ("麥", "麦"),
-    ("遠", "远"),
-    ("傳", "传"),
-    ("鳥", "鸟"),
-    ("顯", "显"),
-    ("來", "来"),
-    ("將", "将"),
-    ("過", "过"),
-    ("從", "从"),
-    ("練", "练"),
-    ("習", "习"),
-    ("質", "质"),
-    ("選", "选"),
-    ("擇", "择"),
-]
-TRADITIONAL_MARKERS = {traditional for traditional, _ in CHINESE_SCRIPT_MARKER_PAIRS}
-SIMPLIFIED_MARKERS = {simplified for _, simplified in CHINESE_SCRIPT_MARKER_PAIRS}
 PRONUNCIATION_PRESETS = [
     ("polyphone:chongqing", ["重慶", "重庆"]),
     ("polyphone:bank", ["銀行", "银行"]),
@@ -154,29 +87,6 @@ def target_text_for_run(run_dir: Path) -> str:
     return ""
 
 
-def detect_chinese_script(text: str) -> str:
-    traditional = sum(1 for ch in text if ch in TRADITIONAL_MARKERS)
-    simplified = sum(1 for ch in text if ch in SIMPLIFIED_MARKERS)
-    if traditional and simplified:
-        return "mixed_zh"
-    if traditional:
-        return "zh_hant"
-    if simplified:
-        return "zh_hans"
-    if any(0x4E00 <= ord(ch) <= 0x9FFF for ch in text):
-        return "zh_unknown"
-    return "non_zh"
-
-
-def strict_traditional_script_errors(text: str) -> list[str]:
-    script = detect_chinese_script(text)
-    if script == "zh_hant":
-        return []
-    if script in {"zh_hans", "mixed_zh"}:
-        return ["invalid_chinese_script"]
-    if script == "zh_unknown":
-        return ["unproven_chinese_script"]
-    return ["missing_chinese_script"]
 
 
 def transcript_coverage_features(text: str) -> list[str]:
